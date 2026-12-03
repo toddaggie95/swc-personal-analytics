@@ -21,11 +21,11 @@ export function productionState(detail){
  if(active&&(!Number.isSafeInteger(quantity)||quantity<=0||typeof tooling!=='string'||!tooling))throw Error('Running production lacks quantity or tooling');
  // User-validated policy: missing actions/queue is idle; tooling is assignment, not activity.
  if(types.includes('StationConstructionAction')&&active)throw Error('Construction conflicts with running production');
- return {underConstruction:types.includes('StationConstructionAction'),productionStateValidated:true,productionStatus:active?'running':'',productionQuantity:active?String(quantity):'',tooledTo:tooling??'',observedAt:new Date().toISOString()};
+ return {infoText:typeof detail.infotext==='string'?detail.infotext:str(record(detail.infotext).value),underConstruction:types.includes('StationConstructionAction'),productionStateValidated:true,productionStatus:active?'running':'',productionQuantity:active?String(quantity):'',tooledTo:tooling??'',observedAt:new Date().toISOString()};
 }
 export function canonicalRow(raw){
  const loc=raw.location??{},coords=raw.coordinates??{},ops=raw.operations;
- const row={uid:raw.uid,name:str(raw.name),type_name:str(raw.typeName),owner_uid:raw.ownerUid,underConstruction:''};
+ const row={InfoTxt:str(ops?.infoText??raw.infotext),uid:raw.uid,name:str(raw.name),type_name:str(raw.typeName),owner_uid:raw.ownerUid,underConstruction:''};
  for(const k of ['sector','system','planet','city']){row[k]=str(loc[k]?.name);row[k+'_uid']=str(loc[k]?.uid);}
  row.sysX=str(coords.system?.x);row.sysY=str(coords.system?.y);
  row.container_uid=str(loc.container?.uid);
