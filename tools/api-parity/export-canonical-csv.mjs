@@ -6,7 +6,7 @@ import {canonicalRow} from './production-contract.mjs';
 import {fileURLToPath} from 'node:url';
 const ownerNames={tff:'The Faerytail Family',tjo:'The Faerytail Family: The Je`daii Order'};
 const names=['tff-stations','tff-materials','tjo-stations','tjo-materials'];
-const canonicalColumns={stations:['uid','name','owner_name','owner_uid','type_name','sector','sector_uid','system','system_uid','sysX','sysY','tooled-to','productionStatus','productionQuantity','underConstruction'],materials:['uid','name','owner_name','type_name','system','sysX','sysY','quantity','container_type_name','container_uid']};
+const canonicalColumns={stations:['uid','name','owner_name','owner_uid','type_name','sector','sector_uid','system','system_uid','sysX','sysY','tooled-to','productionStatus','productionQuantity','underConstruction','InfoTxt'],materials:['uid','name','owner_name','type_name','system','sysX','sysY','quantity','container_type_name','container_uid']};
 const quote=v=>{const s=String(v??'');return /[",\r\n]/.test(s)?'"'+s.replaceAll('"','""')+'"':s};
 export function buildCanonical({apiDir,referenceDir,outDir,systems}){
  if(!Array.isArray(systems)||!systems.length||new Set(systems).size!==systems.length)throw Error('Invalid system registry');
@@ -14,6 +14,7 @@ export function buildCanonical({apiDir,referenceDir,outDir,systems}){
  for(const name of names){
   const [owner,kind]=name.split('-');
   const columns=referenceDir?fs.readFileSync(path.join(referenceDir,name+'.csv'),'utf8').replace(/^\uFEFF/,'').split(/\r?\n/,1)[0].split(','):canonicalColumns[kind];
+  if(kind==='stations'&&!columns.includes('InfoTxt'))columns.push('InfoTxt');
   if(!columns.includes('uid')||!columns.includes('owner_name')||(kind==='stations'&&!columns.includes('tooled-to'))||(kind==='materials'&&!columns.includes('quantity')))throw Error('Invalid CSV template '+name);
   const records=loadApi(apiDir,owner,kind,'all',systems);
   if(!records.length)throw Error('Empty API dataset '+name);
