@@ -15,7 +15,7 @@ on:
         type: string
         default: ''
       review_public_key:
-        description: Optional recipient RSA public key (base64 DER SPKI); required for reveal
+        description: Use chat for pinned chat recipient, or RSA public key (base64 DER SPKI); blank disables reveal
         type: string
         default: ''
 permissions:

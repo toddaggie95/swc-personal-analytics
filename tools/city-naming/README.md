@@ -81,3 +81,9 @@ The public key grants no access to the original inventory or OAuth credential.
 No plaintext inventory is published to logs or artifacts. Hosted audits derive
 their encryption key from the runtime audit secret; older artifacts using
 another analysis key may require a fresh read-only audit.
+
+For the current chat review recipient, enter `chat` in `review_public_key`
+instead of pasting a long key. The pinned file contains only its public key;
+the matching private key stays outside GitHub. The alias is explicit opt-in,
+not a default. If the recipient loses access to its private key, rotate the
+pinned public key through review or pass a fresh explicit public key.
