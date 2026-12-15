@@ -56,3 +56,8 @@ No city names, UIDs, coordinates, Drive links or review contents go to public lo
 If delivery fails, the encrypted audit remains available. To replay a previous
 successful audit without a new SWC call, dispatch the same workflow with
 `report_source_run_id` set to the original run ID (other inputs ignored).
+
+Hosted audits derive the encryption public key from the existing runtime audit
+private key, so the review job uses the matching key. Older artifacts encrypted
+with a different analysis public key may require a fresh read-only audit.
+Preparation failures report fixed stage codes only, never decrypted contents.

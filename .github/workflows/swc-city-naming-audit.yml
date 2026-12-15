@@ -72,6 +72,7 @@ jobs:
           npx --no-install tsx src/cli/github-auth-probe.ts
       - name: Audit both faction city inventories (GET only)
         env:
+          SWC_API_SNAPSHOT_PRIVATE_KEY: ${{ secrets.SWC_API_SNAPSHOT_PRIVATE_KEY }}
           CITY_SCOPE: ${{ inputs.scope }}
           CITY_TARGET: ${{ inputs.target }}
         run: |

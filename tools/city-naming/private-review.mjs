@@ -1,5 +1,5 @@
 import {readFileSync,writeFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
+import {createHash,createPublicKey} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {decrypt} from '../api-parity/private-audit-envelope.mjs';
 
@@ -19,12 +19,24 @@ export function buildReview(report,sourceRunId){
  return {version:1,sourceRunId,auditIdentity:identity,createdAt:report.createdAt,scope:report.scope,
    counts:report.counts,entries};
 }
+export function recoverReview(input,privateKey,sourceRunId){
+ let envelope,report,bytes;
+ if(!privateKey)throw Error('missing-key');
+ try{createPublicKey(privateKey);}catch{throw Error('invalid-key');}
+ try{envelope=JSON.parse(input);}catch{throw Error('invalid-envelope');}
+ try{bytes=decrypt(envelope,privateKey);}catch{throw Error('decrypt-failed');}
+ try{report=JSON.parse(bytes);}catch{throw Error('invalid-report-json');}
+ try{return buildReview(report,sourceRunId);}catch{throw Error('report-validation-failed');}
+}
+const stages=new Set(['missing-key','invalid-key','invalid-envelope','decrypt-failed','invalid-report-json','report-validation-failed','input-read-failed','output-write-failed','missing-input']);
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   const [input,output,sourceRunId]=process.argv.slice(2);
-  if(!process.env.SWC_API_SNAPSHOT_PRIVATE_KEY||!input||!output)throw Error('Missing input');
-  const report=JSON.parse(decrypt(JSON.parse(readFileSync(input,'utf8')),process.env.SWC_API_SNAPSHOT_PRIVATE_KEY));
-  writeFileSync(output,JSON.stringify(buildReview(report,sourceRunId),null,2)+'\n',{flag:'wx',mode:0o600});
+  if(!input||!output||!sourceRunId)throw Error('missing-input');
+  let bytes;
+  try{bytes=readFileSync(input,'utf8');}catch{throw Error('input-read-failed');}
+  const review=recoverReview(bytes,process.env.SWC_API_SNAPSHOT_PRIVATE_KEY,sourceRunId);
+  try{writeFileSync(output,JSON.stringify(review,null,2)+'\n',{flag:'wx',mode:0o600});}catch{throw Error('output-write-failed');}
   console.log('Prepared private city review.');
- }catch{console.error('Private review preparation failed.');process.exitCode=1;}
+ }catch(e){console.error('Private review preparation failed: '+(stages.has(e.message)?e.message:'unknown-stage'));process.exitCode=1;}
 }
