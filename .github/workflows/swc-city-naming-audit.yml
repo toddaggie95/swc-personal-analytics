@@ -4,12 +4,20 @@ on:
     inputs:
       scope:
         type: choice
-        options: [planet, system, all]
+        options: [planet, system, sector, all]
         default: planet
       target:
-        description: Exact planet/system name or UID (leave blank for all)
+        description: Exact planet/system/sector name or UID (leave blank for all)
         type: string
         default: Kashyyyk
+      auto_fix:
+        description: Apply only the exact previously reviewed audit (currently policy-gated)
+        type: boolean
+        default: false
+      approved_audit_run_id:
+        description: Required successful read-only audit run ID when auto_fix is checked
+        type: string
+        default: ''
       report_source_run_id:
         description: Optional successful prior audit run ID to reveal without SWC reads
         type: string
@@ -32,7 +40,19 @@ jobs:
         env:
           SOURCE_RUN: ${{ inputs.report_source_run_id }}
           RECIPIENT: ${{ inputs.review_public_key }}
+          AUTO_FIX: ${{ inputs.auto_fix }}
+          APPROVED_RUN: ${{ inputs.approved_audit_run_id }}
+          SCOPE: ${{ inputs.scope }}
         run: |
+          if [[ "$AUTO_FIX" == true ]]; then
+            if [[ "$GITHUB_REF" != refs/heads/main || "$GITHUB_RUN_ATTEMPT" != 1 || "$SCOPE" == all || -n "$SOURCE_RUN" || ! "$APPROVED_RUN" =~ ^[0-9]+$ ]]; then
+              echo 'Auto-fix requires a fresh main run, a bounded scope and a prior audit ID.' >&2
+              exit 1
+            fi
+          elif [[ -n "$APPROVED_RUN" ]]; then
+            echo 'Approved audit ID is only used with auto-fix.' >&2
+            exit 1
+          fi
           if [[ -n "$SOURCE_RUN" && -z "$RECIPIENT" ]]; then
             echo 'A recipient public key is required for replay.' >&2
             exit 1
@@ -106,6 +126,34 @@ jobs:
           path: ${{ runner.temp }}/city-audit.encrypted.json
           retention-days: 7
           if-no-files-found: error
+      - name: Retrieve approved read-only audit
+        if: inputs.auto_fix == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_RUN: ${{ inputs.approved_audit_run_id }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$APPROVED_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN" --jq '.path == ".github/workflows/swc-city-naming-audit.yml" and .head_branch == "main" and .conclusion == "success"' | grep -qx true
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN/jobs" --jq '[.jobs[] | select(.name == "audit" and .conclusion == "success") | .steps[] | select(.name == "Apply exact reviewed names (policy gated)" and .conclusion == "skipped")] | length == 1' | grep -qx true
+          url=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$APPROVED_RUN/artifacts" --jq '.artifacts[] | select(.name == "city-naming-audit-encrypted" and .expired == false) | .archive_download_url')
+          test -n "$url"
+          gh api "$url" > "$RUNNER_TEMP/swc-city-private/approved.zip"
+          unzip -p "$RUNNER_TEMP/swc-city-private/approved.zip" city-audit.encrypted.json > "$RUNNER_TEMP/swc-city-private/approved.encrypted.json"
+      - name: Apply exact reviewed names (policy gated)
+        if: inputs.auto_fix == true
+        env:
+          CITY_AUTO_FIX: ${{ inputs.auto_fix }}
+          SWC_API_SNAPSHOT_PRIVATE_KEY: ${{ secrets.SWC_API_SNAPSHOT_PRIVATE_KEY }}
+        run: node tools/city-naming/run-auto-fix.mjs "$RUNNER_TEMP/swc-city-private/approved.encrypted.json" "$RUNNER_TEMP/city-audit.encrypted.json" "$RUNNER_TEMP/swc-city-private/tokens.json" "$RUNNER_TEMP/city-auto-fix.encrypted.json"
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.auto_fix == true
+        with:
+          name: city-auto-fix-encrypted
+          path: ${{ runner.temp }}/city-auto-fix.encrypted.json
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Remove temporary OAuth data
         if: always()
         run: rm -rf -- "$RUNNER_TEMP/swc-city-private"

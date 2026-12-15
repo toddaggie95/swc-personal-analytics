@@ -11,13 +11,13 @@ export function buildReview(report,sourceRunId){
    !['20:1174','20:1838'].every(o=>report.coverage.some(c=>c.ownerUid===o&&c.status==='complete')))throw Error('Invalid city report');
  const entries=report.cities.filter(c=>c.status!=='compliant').map(c=>({
    uid:c.uid,ownerUid:c.ownerUid,ownerName:c.ownerName,systemUid:c.systemUid,system:c.system,
-   planetUid:c.planetUid,planet:c.planet,x:c.x,y:c.y,currentName:c.currentName,
+   planetUid:c.planetUid,planet:c.planet,sectorUid:c.sectorUid,sector:c.sector,x:c.x,y:c.y,currentName:c.currentName,
    proposedName:c.proposedName,status:c.status,reasons:c.reasons}));
  if(entries.some(c=>!['rename-candidate','review'].includes(c.status))||
    entries.length!==report.counts['rename-candidate']+report.counts.review||
    report.cities.length!==entries.length+report.counts.compliant)throw Error('Invalid audit counts');
  return {version:1,sourceRunId,auditIdentity:identity,createdAt:report.createdAt,scope:report.scope,
-   counts:report.counts,entries};
+   policy:report.policy,counts:report.counts,planets:report.planets,systems:report.systems,sectors:report.sectors,entries};
 }
 export function recoverReview(input,privateKey,sourceRunId){
  let envelope,report,bytes;

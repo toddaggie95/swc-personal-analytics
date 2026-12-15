@@ -21,4 +21,4 @@ const report=await audit(await createMineRead(accessToken,deadline),scopeFor(val
 const bytes=Buffer.from(JSON.stringify(report,null,2)+'\n');
 const output=values.encrypted?JSON.stringify(encrypt(bytes,publicKey)):bytes;
 writeFileSync(values.output,output,{flag:'wx',mode:0o600});
-console.log(JSON.stringify({complete:report.complete,scope:report.scope.kind,counts:report.counts,planetCount:Object.keys(report.planets).length}));
+console.log(JSON.stringify({complete:report.complete,scope:report.scope.kind,counts:report.counts,planetCount:Object.keys(report.planets).length,systemCount:Object.keys(report.systems).length,sectorCount:Object.keys(report.sectors).length}));

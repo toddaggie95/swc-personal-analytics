@@ -1,8 +1,7 @@
 # City naming audit (initial read-only pilot)
 
 Sibling to the mine audit. Reuses both owner UIDs, GET-only paced transport,
-OAuth renewal/concurrency, and encrypted artifact convention. No live rename
-code, scheduled trigger, or write scope is present.
+OAuth renewal/concurrency, and encrypted artifact convention. No scheduled trigger. The manual rename implementation is policy-gated pending confirmation.
 
 Pilot order: Kashyyyk planet, then Seltaine IV (new TFF acquisition in the
 Irishi Sector), then system, then all TFF/TJO owner cities. Named scopes are
@@ -30,14 +29,7 @@ job summaries contain only counts. Report includes coverage, per-planet totals,
 UIDs, current names and proposed names. Missing identities stop the scan;
 missing coordinates or faction labels require review.
 
-Next phase: validate real response shapes and actual naming convention on
-Kashyyyk; compare new Seltaine IV inventory; confirm city rename endpoint and
-OAuth privileges separately. Add a manual-only apply workflow taking a prior
-audit run ID, exact planet/system UID, exact approved plan digest and explicit
-approval (false by default). No global apply, no scheduled apply. Re-read each
-city immediately before a single write, verify ownership/location/current name,
-verify post-write result with GET, stop on ambiguous outcome, never auto-retry,
-keep an encrypted per-city journal. New discoveries require separate approval.
+Sector scope uses the documented location.sector UID/name from the full owner inventory. Missing sector data blocks sector coverage; only TFF/TJO owned cities are counted, not every unowned planet. The manual auto-fix flow is implemented below.
 Prepare an exact review plan from a complete, fresh audit (not an executable apply path):
 
 ```sh
@@ -87,3 +79,9 @@ instead of pasting a long key. The pinned file contains only its public key;
 the matching private key stays outside GitHub. The alias is explicit opt-in,
 not a default. If the recipient loses access to its private key, rotate the
 pinned public key through review or pass a fresh explicit public key.
+
+## Manual auto-fix (not yet enabled)
+
+Choose planet, system or sector, enter exact name or UID, leave auto_fix unchecked and use review_public_key=chat (or another recipient). Review the encrypted exceptions. Re-dispatch the same scope with auto_fix checked and approved_audit_run_id set to the reviewed audit run. All is audit-only. A fresh audit is compared against the exact approved city identities, owners, coordinates, names and candidates; any drift, unresolved review or target-name collision stops before writes. Each candidate is checked before and immediately before its single documented POST /inventory/cities/{uid}/name/ with new_value, then verified by GET; ambiguous writes stop, never retry. Encrypted journal records confirmed/unconfirmed/pending.
+
+The immutable owner UID mapping is used; TJO prefix is pending Sims' confirmation. NAMING_POLICY.writeEnabled is false, so no POST can occur until the naming policy is confirmed and explicitly changed in code. The API documents faction_inv_cities_rename, which must be verified on the existing credential during a separately approved single-city pilot. No live rename attempted. Scope coverage for sectors uses full owner inventory rather than assuming the server accepts a sector filter. Prior policy-version audits cannot authorize new policy writes.
