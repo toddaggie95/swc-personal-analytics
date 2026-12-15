@@ -93,13 +93,15 @@ export async function audit(read,scope){
   if(new Set(all.map(c=>c.uid)).size!==all.length)throw Error('Duplicate city UID across owners');
   const cities=classify(selectScope(all,scope));
   const counts={compliant:0,'rename-candidate':0,review:0};
-  const planets={};
+  const planets={},systems={};
   for(const c of cities){
     counts[c.status]++;
     const p=planets[c.planetUid]??={planet:c.planet,system:c.system,systemUid:c.systemUid,compliant:0,'rename-candidate':0,review:0};
     p[c.status]++;
+    const s=systems[c.systemUid]??={system:c.system,compliant:0,'rename-candidate':0,review:0};
+    s[c.status]++;
   }
-  const report={version:1,policy:'provisional-owner-planet-surface-v1',createdAt:new Date().toISOString(),scope,complete:true,coverage,counts,planets,cities};
+  const report={version:1,policy:'provisional-owner-planet-surface-v1',createdAt:new Date().toISOString(),scope,complete:true,coverage,counts,systems,planets,cities};
   return {...report,identity:digest(report)};
 }
 // Generate an exact review plan; deliberately does not perform writes.

@@ -38,5 +38,9 @@ approval (false by default). No global apply, no scheduled apply. Re-read each
 city immediately before a single write, verify ownership/location/current name,
 verify post-write result with GET, stop on ambiguous outcome, never auto-retry,
 keep an encrypted per-city journal. New discoveries require separate approval.
-The current preparePlan function is a review-plan helper, not an authorization
-or executable apply path. No mutation has been attempted.
+Prepare an exact review plan from a complete, fresh audit (not an executable apply path):
+
+```sh
+node tools/city-naming/prepare-plan.mjs --report .validation/kashyyyk-cities.json --scope planet --target Kashyyyk --output .validation/kashyyyk-plan.json
+```
+For an encrypted report, supply `--private-key PATH` locally; keep the report, key and plan private. The plan digest identifies the exact candidate set, but is not approval by itself. No mutation has been attempted.

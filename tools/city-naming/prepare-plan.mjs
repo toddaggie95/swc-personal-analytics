@@ -1,0 +1,11 @@
+import {readFileSync,writeFileSync} from 'node:fs';
+import {parseArgs} from 'node:util';
+import {decrypt} from '../api-parity/private-audit-envelope.mjs';
+import {preparePlan,scopeFor} from './audit.mjs';
+const {values}=parseArgs({options:{report:{type:'string'},scope:{type:'string'},target:{type:'string'},output:{type:'string'},'private-key':{type:'string'}}});
+if(!values.report||!values.scope||!values.target||!values.output)throw Error('Specify report, scope, target and output');
+let report=JSON.parse(readFileSync(values.report,'utf8'));
+if(values['private-key'])report=JSON.parse(decrypt(report,readFileSync(values['private-key'],'utf8')));
+const plan=preparePlan(report,scopeFor(values.scope,values.target));
+writeFileSync(values.output,JSON.stringify(plan,null,2)+'\n',{flag:'wx',mode:0o600});
+console.log(JSON.stringify({scope:plan.scope.kind,candidateCount:plan.candidates.length,identity:plan.identity}));
