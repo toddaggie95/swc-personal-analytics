@@ -1,0 +1,61 @@
+name: Read captured inventory evidence offline
+on:
+  push:
+    branches: [codex/api-inventory-evidence-reader-20261214]
+    paths: ['.github/workflows/api-inventory-evidence-reader.yml', 'tools/planet-api/offline-reader-public.pem']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read-evidence:
+    if: github.event.head_commit.message == 'Read captured inventory evidence offline'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: swc-api-shadow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: planet-capture-plan-encrypted
+          run-id: '49467264559'
+          github-token: ${{ github.token }}
+          path: /tmp/captured-plan
+      - uses: actions/download-artifact@v4
+        with:
+          name: planet-snapshot-encrypted
+          run-id: '49467264559'
+          github-token: ${{ github.token }}
+          path: /tmp/captured-snapshot
+      - name: Re-encrypt selected saved evidence without API requests
+        env:
+          SWC_API_SNAPSHOT_PRIVATE_KEY: ${{ secrets.SWC_API_SNAPSHOT_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p /tmp/reader-output
+          node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {encrypt,decrypt} from './tools/api-parity/private-audit-envelope.mjs';
+          const key=readFileSync('tools/planet-api/offline-reader-public.pem','utf8'),manifest=[];
+          for(const [directory,name]of[['/tmp/captured-plan','inventory'],['/tmp/captured-snapshot','planet-snapshot'],['/tmp/captured-snapshot','facility-type-catalog'],['/tmp/captured-snapshot','planet-report']]){
+            const envelope=JSON.parse(readFileSync(directory+'/'+name+'.archive.encrypted.json','utf8'));
+            const bytes=decrypt(envelope,process.env.SWC_API_SNAPSHOT_PRIVATE_KEY);
+            writeFileSync('/tmp/reader-output/'+name+'.reader.encrypted.json',JSON.stringify(encrypt(bytes,key)),{mode:0o600});
+            manifest.push({name,sha256:createHash('sha256').update(bytes).digest('hex')});
+          }
+          writeFileSync('/tmp/reader-output/manifest.reader.encrypted.json',JSON.stringify(encrypt(Buffer.from(JSON.stringify({schemaVersion:1,captureRun:49467264559,noSwcRequests:true,files:manifest})),key)),{mode:0o600});
+          console.log('Selected saved evidence re-encrypted; no payloads logged and no OAuth or API requests.');
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captured-evidence-private-reader
+          path: /tmp/reader-output/*.encrypted.json
+          retention-days: 30
+          if-no-files-found: error
+      - if: always()
+        run: rm -rf /tmp/captured-plan /tmp/captured-snapshot /tmp/reader-output
+
