@@ -1,0 +1,27 @@
+name: City Naming Audit Tests
+on:
+  pull_request:
+    paths:
+      - 'tools/city-naming/**'
+      - '.github/workflows/swc-city-naming-audit.yml'
+      - '.github/workflows/city-naming-tests.yml'
+  push:
+    branches: [city-naming-audit]
+    paths:
+      - 'tools/city-naming/**'
+      - '.github/workflows/city-naming-tests.yml'
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tools/city-naming/audit.test.mjs
+      - run: node --check tools/city-naming/run.mjs && node --check tools/city-naming/prepare-plan.mjs
