@@ -6,7 +6,7 @@ on:
       - '.github/workflows/swc-city-naming-audit.yml'
       - '.github/workflows/city-naming-tests.yml'
   push:
-    branches: [city-naming-audit, city-private-review, city-review-key-fix, city-artifact-reveal]
+    branches: [city-naming-audit, city-private-review, city-review-key-fix, city-artifact-reveal, city-review-recipient-alias]
     paths:
       - 'tools/city-naming/**'
       - '.github/workflows/city-naming-tests.yml'

@@ -29,6 +29,8 @@ export function recoverReview(input,privateKey,sourceRunId){
  try{return buildReview(report,sourceRunId);}catch{throw Error('report-validation-failed');}
 }
 export function recipientKey(encoded){
+ // Explicit alias for a public-only, pinned review recipient; no private key in GitHub.
+ if(encoded==='chat')encoded=readFileSync(new URL('./chat-review-public-key.txt',import.meta.url),'utf8').trim();
  if(typeof encoded!=='string'||encoded.length>2048||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))throw Error('invalid-recipient-key');
  try{
   const der=Buffer.from(encoded,'base64');
