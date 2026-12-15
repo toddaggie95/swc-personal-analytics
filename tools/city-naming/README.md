@@ -44,3 +44,15 @@ Prepare an exact review plan from a complete, fresh audit (not an executable app
 node tools/city-naming/prepare-plan.mjs --report .validation/kashyyyk-cities.json --scope planet --target Kashyyyk --output .validation/kashyyyk-plan.json
 ```
 For an encrypted report, supply `--private-key PATH` locally; keep the report, key and plan private. The plan digest identifies the exact candidate set, but is not approval by itself. No mutation has been attempted.
+
+## Private review delivery
+
+Each successful main-branch audit publishes a compact exception-only JSON
+to the established restricted SWC Logistics Snapshots Drive folder as
+`city-naming-review-<source-run-id>.json`. The publisher requires the existing
+configured logistics destination, validates its explicit user-only ACL, checks
+the upload checksum and keeps the detailed artifact encrypted on GitHub.
+No city names, UIDs, coordinates, Drive links or review contents go to public logs.
+If delivery fails, the encrypted audit remains available. To replay a previous
+successful audit without a new SWC call, dispatch the same workflow with
+`report_source_run_id` set to the original run ID (other inputs ignored).
