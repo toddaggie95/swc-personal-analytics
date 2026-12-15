@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash,createPublicKey} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
-import {decrypt} from '../api-parity/private-audit-envelope.mjs';
+import {decrypt,encrypt} from '../api-parity/private-audit-envelope.mjs';
 
 export function buildReview(report,sourceRunId){
  const {identity,...body}=report;
@@ -28,15 +28,30 @@ export function recoverReview(input,privateKey,sourceRunId){
  try{report=JSON.parse(bytes);}catch{throw Error('invalid-report-json');}
  try{return buildReview(report,sourceRunId);}catch{throw Error('report-validation-failed');}
 }
-const stages=new Set(['missing-key','invalid-key','invalid-envelope','decrypt-failed','invalid-report-json','report-validation-failed','input-read-failed','output-write-failed','missing-input']);
+export function recipientKey(encoded){
+ if(typeof encoded!=='string'||encoded.length>2048||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))throw Error('invalid-recipient-key');
+ try{
+  const der=Buffer.from(encoded,'base64');
+  if(der.toString('base64')!==encoded)throw Error();
+  const key=createPublicKey({key:der,format:'der',type:'spki'});
+  if(key.asymmetricKeyType!=='rsa'||key.asymmetricKeyDetails.modulusLength<2048||key.asymmetricKeyDetails.modulusLength>4096)throw Error();
+  return key;
+ }catch{throw Error('invalid-recipient-key');}
+}
+export function sealReview(input,hostPrivateKey,sourceRunId,recipient){
+ const key=recipientKey(recipient);
+ const review=recoverReview(input,hostPrivateKey,sourceRunId);
+ return encrypt(Buffer.from(JSON.stringify(review)),key);
+}
+const stages=new Set(['missing-key','invalid-key','invalid-envelope','decrypt-failed','invalid-report-json','report-validation-failed','input-read-failed','output-write-failed','missing-input','invalid-recipient-key']);
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  try{
   const [input,output,sourceRunId]=process.argv.slice(2);
   if(!input||!output||!sourceRunId)throw Error('missing-input');
   let bytes;
   try{bytes=readFileSync(input,'utf8');}catch{throw Error('input-read-failed');}
-  const review=recoverReview(bytes,process.env.SWC_API_SNAPSHOT_PRIVATE_KEY,sourceRunId);
+  const review=sealReview(bytes,process.env.SWC_API_SNAPSHOT_PRIVATE_KEY,sourceRunId,process.env.CITY_REVIEW_PUBLIC_KEY);
   try{writeFileSync(output,JSON.stringify(review,null,2)+'\n',{flag:'wx',mode:0o600});}catch{throw Error('output-write-failed');}
-  console.log('Prepared private city review.');
+  console.log('Prepared recipient-encrypted city review.');
  }catch(e){console.error('Private review preparation failed: '+(stages.has(e.message)?e.message:'unknown-stage'));process.exitCode=1;}
 }

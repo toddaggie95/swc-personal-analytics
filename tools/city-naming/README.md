@@ -45,19 +45,39 @@ node tools/city-naming/prepare-plan.mjs --report .validation/kashyyyk-cities.jso
 ```
 For an encrypted report, supply `--private-key PATH` locally; keep the report, key and plan private. The plan digest identifies the exact candidate set, but is not approval by itself. No mutation has been attempted.
 
-## Private review delivery
 
-Each successful main-branch audit publishes a compact exception-only JSON
-to the established restricted SWC Logistics Snapshots Drive folder as
-`city-naming-review-<source-run-id>.json`. The publisher requires the existing
-configured logistics destination, validates its explicit user-only ACL, checks
-the upload checksum and keeps the detailed artifact encrypted on GitHub.
-No city names, UIDs, coordinates, Drive links or review contents go to public logs.
-If delivery fails, the encrypted audit remains available. To replay a previous
-successful audit without a new SWC call, dispatch the same workflow with
-`report_source_run_id` set to the original run ID (other inputs ignored).
+## Manual private reveal (GitHub artifacts only)
 
-Hosted audits derive the encryption public key from the existing runtime audit
-private key, so the review job uses the matching key. Older artifacts encrypted
-with a different analysis public key may require a fresh read-only audit.
-Preparation failures report fixed stage codes only, never decrypted contents.
+Normal audits save the full encrypted report and log aggregate counts, as in
+the mine workflow. There is no Drive, email, or other publishing dependency.
+
+To review individual exceptions, explicitly dispatch on main with a recipient
+RSA public key (2048–4096 bits, base64 DER SPKI, single line) in
+`review_public_key`. For replay set `report_source_run_id` to a successful
+prior audit ID; no SWC requests are made. Leave the source blank to audit a
+new scope and seal its exception review in the same run. Never pass a private
+key as a workflow input. The recipient can generate their own key locally:
+
+```sh
+umask 077
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out review-key.pem
+openssl pkey -in review-key.pem -pubout -outform DER | base64 -w0
+```
+
+The runner authenticates/decrypts the original report using the existing
+hosted secret, validates the audit identity and counts, filters out compliant
+cities, and encrypts the result directly to the recipient in memory. Only
+`city-naming-review-encrypted` is uploaded, with seven-day retention.
+Download and unzip it, then decrypt locally using the existing envelope CLI:
+
+```sh
+node tools/api-parity/private-audit-envelope.mjs decrypt review.encrypted.json review-key.pem review.json
+```
+
+Keep the recipient private key and decrypted review private, outside the
+repository. If lost, generate a fresh key and replay the original audit.
+The report includes its original source run and digest for provenance.
+The public key grants no access to the original inventory or OAuth credential.
+No plaintext inventory is published to logs or artifacts. Hosted audits derive
+their encryption key from the runtime audit secret; older artifacts using
+another analysis key may require a fresh read-only audit.

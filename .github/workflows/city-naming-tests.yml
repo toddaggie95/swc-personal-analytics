@@ -6,7 +6,7 @@ on:
       - '.github/workflows/swc-city-naming-audit.yml'
       - '.github/workflows/city-naming-tests.yml'
   push:
-    branches: [city-naming-audit, city-private-review, city-review-key-fix]
+    branches: [city-naming-audit, city-private-review, city-review-key-fix, city-artifact-reveal]
     paths:
       - 'tools/city-naming/**'
       - '.github/workflows/city-naming-tests.yml'
@@ -25,5 +25,3 @@ jobs:
           node-version: '24'
       - run: node --test tools/city-naming/*.test.mjs
       - run: node --check tools/city-naming/run.mjs && node --check tools/city-naming/prepare-plan.mjs
-
-      - run: python3 tools/city-naming/test_private_review.py
