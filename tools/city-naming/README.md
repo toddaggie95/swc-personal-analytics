@@ -72,8 +72,13 @@ another analysis key may require a fresh read-only audit.
 
 For the current chat review recipient, enter `chat` in `review_public_key`
 instead of pasting a long key. The pinned file contains only its public key;
-the matching private key stays outside GitHub. The alias is explicit opt-in,
-not a default. If the recipient loses access to its private key, rotate the
+the matching private key stays outside GitHub. New manual runs default to chat. Clear the recipient to skip review.
+For authorized reviews in a fresh chat, retrieve the private Library file
+SWC-city-review-0becae2c.pem outside the repository. Verify the public
+SPKI SHA-256 is 0becae2c9655bc8082c57ca5cb9b9441b276018594b4f21c501f4b6e9c3b8ab9
+before decrypting locally. Never print, upload to GitHub, or commit the private key.
+For older recipients replay the original audit with report_source_run_id
+while its audit artifact is retained. Keep prior keys for archived reviews. If the recipient loses access to its private key, rotate the
 pinned public key through review or pass a fresh explicit public key.
 
 ## Manual auto-fix (not yet enabled)
