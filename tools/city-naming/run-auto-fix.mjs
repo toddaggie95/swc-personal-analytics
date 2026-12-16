@@ -4,7 +4,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {decrypt,encrypt} from '../api-parity/private-audit-envelope.mjs';
 import {createMineRead} from '../mine-restart/discover.mjs';
 import {applyApproved} from './auto-fix.mjs';
-import {NAMING_POLICY} from './audit.mjs';
+import {NAMING_POLICY,isMemorial} from './audit.mjs';
 
 const [priorPath,freshPath,credentialPath,output]=process.argv.slice(2);
 let last;
@@ -19,13 +19,13 @@ try{
  const read=await createMineRead(saved.accessToken,Math.min(saved.expiresAt-60_000,Date.now()+15*60_000));
  const save=async journal=>{last=journal;writeFileSync(output+'.tmp',JSON.stringify(encrypt(Buffer.from(JSON.stringify(journal)),key)),{mode:0o600});renameSync(output+'.tmp',output);};
  const getCity=async uid=>{
-  if(!/^7:\d+$/.test(uid))throw Error('invalid city UID');
+  if(isMemorial(uid)||!/^7:\d+$/.test(uid))throw Error('invalid city UID');
   const r=await read.get('inventory/cities/'+uid+'/');
   if(!r.ok)throw Error('city detail failed');
   const e=(await r.json()).swcapi?.entity;return e?.value??e;
  };
  const postName=async(uid,name)=>{
-  if(!/^7:\d+$/.test(uid)||typeof name!=='string'||[...name].length>50||Date.now()+95_000>=saved.expiresAt)throw Error('invalid write target or credential');
+  if(isMemorial(uid)||!/^7:\d+$/.test(uid)||typeof name!=='string'||[...name].length>50||Date.now()+95_000>=saved.expiresAt)throw Error('invalid write target or credential');
   await delay(1000);
   const response=await fetch('https://www.swcombine.com/ws/v2.0/inventory/cities/'+uid+'/name/',{
    method:'POST',redirect:'error',signal:AbortSignal.timeout(25_000),

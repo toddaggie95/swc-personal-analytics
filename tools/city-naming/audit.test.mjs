@@ -43,10 +43,17 @@ test('sector covers all owned cities across systems and planets; missing sector 
  delete other.location.sector;
  await assert.rejects(audit(read,scopeFor('sector','Example Sector')),/coverage incomplete/);
 });
-test('pending owner prefix uses immutable UID and does not invent a proposed name',async()=>{
- const c=city('7:1',OWNERS[1],'TFF Kashyyyk (0,10)');c.owner.value='Renamed faction';
- const read={get:async p=>response(p.includes(OWNERS[1])?[c]:[])};
- const r=await audit(read,scopeFor('planet','Kashyyyk'));
- assert.equal(r.cities[0].status,'review');assert.equal(r.cities[0].proposedName,null);
- assert.equal(NAMING_POLICY.writeEnabled,false);
+test('all ignores target and bounded scopes preserve the memorial across owners',async()=>{
+ const memorial=city('7:181421',OWNERS[0],'Memorial');
+ const legacy=city('7:2',OWNERS[1],'TJO Kashyyyk (1,2)',1,2);
+ legacy.owner.value='Renamed faction';
+ const read={get:async p=>response(p.includes(OWNERS[0])?[memorial]:[legacy])};
+ for(const target of ['Kashyyyk','25:42','   ',''])assert.deepEqual(scopeFor('all',target),{kind:'all',target:null,uid:null});
+ for(const [kind,target] of [['all','Kashyyyk'],['planet','Kashyyyk'],['system','Kashyyyk'],['sector','Example Sector']]){
+  const scope=scopeFor(kind,target),r=await audit(read,scope);
+  assert.deepEqual(r.counts,{compliant:1,'rename-candidate':1,review:0});
+  assert.equal(r.cities.find(c=>c.uid===memorial.uid).proposedName,null);
+  assert.equal(r.cities.find(c=>c.uid===legacy.uid).proposedName,'TFF Kashyyyk (1,2)');
+  if(kind!=='all')assert.deepEqual(preparePlan(r,scope).candidates.map(c=>c.uid),[legacy.uid]);
+ }
 });

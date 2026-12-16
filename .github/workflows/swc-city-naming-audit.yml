@@ -7,11 +7,11 @@ on:
         options: [planet, system, sector, all]
         default: planet
       target:
-        description: Exact planet/system/sector name or UID (leave blank for all)
+        description: Exact planet/system/sector name or UID (ignored for all)
         type: string
         default: Kashyyyk
       auto_fix:
-        description: Apply only the exact previously reviewed audit (currently policy-gated)
+        description: Apply only the exact previously reviewed audit
         type: boolean
         default: false
       approved_audit_run_id:
