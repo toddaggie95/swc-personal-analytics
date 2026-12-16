@@ -4,12 +4,13 @@ const uid = r => r?.attributes?.uid;
 const refName = r => typeof r?.value === 'string' ? r.value : null;
 const integer = v => (typeof v === 'number' || typeof v === 'string' && /^\d+$/.test(v)) && Number.isSafeInteger(Number(v)) && Number(v)>=0 ? Number(v) : null;
 const patterns={planet:/^8:\d+$/,system:/^9:\d+$/,sector:/^25:\d+$/};
-// TJO naming policy is pending Sims' confirmation. No live writes until resolved.
-export const NAMING_POLICY=Object.freeze({id:'owner-uid-planet-surface-v2-pending',prefixes:Object.freeze({'20:1174':'TFF','20:1838':null}),writeEnabled:false});
+// Permanent Kashyyyk memorial exception, independent of owner, name and policy version.
+export const isMemorial = uid => /^7:0*181421$/.test(uid);
+export const NAMING_POLICY=Object.freeze({id:'owner-uid-planet-surface-v3-tff-memorial',prefixes:Object.freeze({'20:1174':'TFF','20:1838':'TFF'}),writeEnabled:true});
 const norm = v => typeof v === 'string' ? v.trim().toLowerCase().replace(/[’‘]/g,"'") : '';
 const digest = v => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export function scopeFor(kind,target=''){
-  if(kind==='all'&&!target)return {kind,target:null,uid:null};
+  if(kind==='all')return {kind,target:null,uid:null};
   if(!Object.hasOwn(patterns,kind)||typeof target!=='string'||!target.trim())throw Error('Invalid scope');
   target=target.trim();
   if(/^\d+:/.test(target)&&!patterns[kind].test(target))throw Error('Invalid scope UID');
@@ -72,6 +73,7 @@ export function classify(rows,policy=NAMING_POLICY){
     }
   }
   return rows.map(c=>{
+    if(isMemorial(c.uid))return {...c,proposedName:null,status:'compliant',reasons:['Protected Kashyyyk memorial']};
     const p=policy.prefixes[c.ownerUid]??null, reasons=[];
     if(!p)reasons.push('faction prefix policy pending confirmation');
     if(!c.planet||c.x===null||c.y===null)reasons.push('missing planet name or surface coordinates');
@@ -116,7 +118,7 @@ export function preparePlan(report,scope){
   const cities=selectScope(report.cities,scope);
   if(!cities.length)throw Error('Empty or unobserved scope');
   if(cities.some(c=>c.status==='review'))throw Error('Resolve review entries before preparing plan');
-  const candidates=cities.filter(c=>c.status==='rename-candidate').map(({uid,ownerUid,systemUid,planetUid,x,y,currentName,proposedName})=>({uid,ownerUid,systemUid,planetUid,x,y,currentName,proposedName}));
+  const candidates=cities.filter(c=>c.status==='rename-candidate'&&!isMemorial(c.uid)).map(({uid,ownerUid,systemUid,planetUid,x,y,currentName,proposedName})=>({uid,ownerUid,systemUid,planetUid,x,y,currentName,proposedName}));
   const plan={version:1,auditIdentity:identity,scope,createdAt:new Date().toISOString(),candidates};
   return {...plan,identity:digest(plan)};
 }

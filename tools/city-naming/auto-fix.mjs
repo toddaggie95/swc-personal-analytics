@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {NAMING_POLICY,OWNERS,normalize,scopeFor} from './audit.mjs';
+import {NAMING_POLICY,OWNERS,isMemorial,normalize,scopeFor} from './audit.mjs';
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const keyFields=['uid','ownerUid','sectorUid','systemUid','planetUid','x','y','currentName','proposedName','status'];
 const projection=c=>Object.fromEntries(keyFields.map(k=>[k,c[k]??null]));
@@ -28,7 +28,7 @@ export function approvedTargets(approved,fresh,policy=NAMING_POLICY,now=Date.now
  const candidates=fresh.cities.filter(c=>c.status==='rename-candidate');
  for(const c of candidates){
   const expected=policy.prefixes[c.ownerUid]+' '+c.planet+' ('+c.x+','+c.y+')';
-  if(!OWNERS.includes(c.ownerUid)||!/^7:\d+$/.test(c.uid)||!/^25:\d+$/.test(c.sectorUid)||!/^9:\d+$/.test(c.systemUid)||!/^8:\d+$/.test(c.planetUid)||
+  if(isMemorial(c.uid)||!OWNERS.includes(c.ownerUid)||!/^7:\d+$/.test(c.uid)||!/^25:\d+$/.test(c.sectorUid)||!/^9:\d+$/.test(c.systemUid)||!/^8:\d+$/.test(c.planetUid)||
    !Number.isSafeInteger(c.x)||c.x<0||!Number.isSafeInteger(c.y)||c.y<0||typeof c.currentName!=='string'||!policy.prefixes[c.ownerUid]||
    c.proposedName!==expected||[...expected].length>50)throw Error('invalid-candidate');
   if(fresh.cities.some(other=>other.uid!==c.uid&&other.currentName===c.proposedName))throw Error('target-name-collision');

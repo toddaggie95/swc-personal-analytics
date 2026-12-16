@@ -1,7 +1,7 @@
-# City naming audit (initial read-only pilot)
+# City naming audit
 
 Sibling to the mine audit. Reuses both owner UIDs, GET-only paced transport,
-OAuth renewal/concurrency, and encrypted artifact convention. No scheduled trigger. The manual rename implementation is policy-gated pending confirmation.
+OAuth renewal/concurrency, and encrypted artifact convention. No scheduled trigger. All ignores the target field and is always read-only.
 
 Pilot order: Kashyyyk planet, then Seltaine IV (new TFF acquisition in the
 Irishi Sector), then system, then all TFF/TJO owner cities. Named scopes are
@@ -9,11 +9,7 @@ resolved from both complete owner inventories rather than a static system list;
 exact UIDs allow filtered inventory. Scope is city ownership, not territorial
 control. Any owner/pagination failure aborts without a complete report.
 
-Provisional naming rule based on historical Kashyyyk examples:
-`TFF Kashyyyk (17,0)`, i.e. faction abbreviation + exact planet name + surface
-coordinates, no spaces around comma. TJO follows the analogous pattern pending
-confirmation; special names and exceptions must be confirmed before enabling
-any mutation. Never infer coordinates from ground location or current city name.
+Both owners use TFF <Planet> (x,y), e.g. TFF Kashyyyk (17,0). The Kashyyyk memorial 7:181421 is permanently exempt by UID. It counts as compliant and has no proposed name. Never infer coordinates from ground location or current city name.
 
 Run on Node 24:
 ```sh
@@ -84,4 +80,4 @@ pinned public key through review or pass a fresh explicit public key.
 
 Choose planet, system or sector, enter exact name or UID, leave auto_fix unchecked and use review_public_key=chat (or another recipient). Review the encrypted exceptions. Re-dispatch the same scope with auto_fix checked and approved_audit_run_id set to the reviewed audit run. All is audit-only. A fresh audit is compared against the exact approved city identities, owners, coordinates, names and candidates; any drift, unresolved review or target-name collision stops before writes. Each candidate is checked before and immediately before its single documented POST /inventory/cities/{uid}/name/ with new_value, then verified by GET; ambiguous writes stop, never retry. Encrypted journal records confirmed/unconfirmed/pending.
 
-The immutable owner UID mapping is used; TJO prefix is pending Sims' confirmation. NAMING_POLICY.writeEnabled is false, so no POST can occur until the naming policy is confirmed and explicitly changed in code. The API documents faction_inv_cities_rename, which must be verified on the existing credential during a separately approved single-city pilot. No live rename attempted. Scope coverage for sectors uses full owner inventory rather than assuming the server accepts a sector filter. Prior policy-version audits cannot authorize new policy writes.
+The API documents faction_inv_cities_rename, which must be verified on the existing credential during a separately approved single-city pilot. No live rename attempted. Scope coverage for sectors uses full owner inventory rather than assuming the server accepts a sector filter. Prior policy-version audits cannot authorize new policy writes.
