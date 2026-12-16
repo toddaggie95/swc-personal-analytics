@@ -25,7 +25,7 @@ on:
       review_public_key:
         description: Use chat for pinned chat recipient, or RSA public key (base64 DER SPKI); blank disables reveal
         type: string
-        default: ''
+        default: 'chat'
 permissions:
   contents: read
   actions: read
