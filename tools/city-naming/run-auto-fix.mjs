@@ -3,7 +3,7 @@ import {createPublicKey} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 import {decrypt,encrypt} from '../api-parity/private-audit-envelope.mjs';
 import {createMineRead} from '../mine-restart/discover.mjs';
-import {applyApproved} from './auto-fix.mjs';
+import {applyApproved,renameDiagnostics} from './auto-fix.mjs';
 import {NAMING_POLICY,isMemorial} from './audit.mjs';
 
 const [priorPath,freshPath,credentialPath,output]=process.argv.slice(2);
@@ -32,7 +32,9 @@ try{
    headers:{Accept:'application/json',Authorization:'OAuth '+saved.accessToken,'Content-Type':'application/json'},
    body:JSON.stringify({new_value:name})
   });
-  const data=(await response.json()).swcapi?.result?.data;
+  const body=await response.json().catch(()=>null);
+  console.log(JSON.stringify(renameDiagnostics(response.status,body,saved)));
+  const data=body?.swcapi?.result?.data;
   await delay(1000);
   return response.ok&&data?.succeeded?.entity?.length===1&&data.succeeded.entity[0]?.uid===uid&&data?.failed?.entity?.length===0;
  };
