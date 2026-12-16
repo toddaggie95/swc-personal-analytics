@@ -62,3 +62,13 @@ export async function applyApproved({approved,fresh,policy=NAMING_POLICY,getCity
  }catch(e){journal.stopReason=['naming-policy-not-confirmed','invalid-or-stale-audit','invalid-write-scope','audit-changed-review-again','unresolved-review','invalid-candidate','target-name-collision','city-changed-review-again','rename-unconfirmed-stop'].includes(e.message)?e.message:'api-or-workflow-error';throw Error(journal.stopReason);}
  finally{await save(journal);}
 }
+
+// Return only bounded diagnostics. Never log an API payload or OAuth value.
+export function renameDiagnostics(status,body,saved){
+ const scopes=saved.scope??saved.scopes;
+ const list=typeof scopes==='string'?scopes.split(/[ ,]+/):scopes;
+ const data=body?.swcapi?.result?.data;
+ const count=x=>Array.isArray(x)?x.length:null;
+ return {httpStatus:status,scopeListed:Array.isArray(list)&&list.length?list.includes('faction_inv_cities_rename'):null,
+  json:body!=null,succeeded:count(data?.succeeded?.entity),failed:count(data?.failed?.entity)};
+}

@@ -58,3 +58,10 @@ test('production policy accepts only reviewed bounded writes and skips the memor
   assert.equal(tribute.name,'Memorial');
  }
 });
+
+import {renameDiagnostics} from './auto-fix.mjs';
+test('rename logs contain only status, scope membership and result counts',()=>{
+ assert.deepEqual(renameDiagnostics(403,{message:'private'},{accessToken:'private',scope:'read'}),{httpStatus:403,scopeListed:false,json:true,succeeded:null,failed:null});
+ assert.equal(renameDiagnostics(500,null,{}).scopeListed,null);
+ assert.deepEqual(renameDiagnostics(200,{swcapi:{result:{data:{succeeded:{entity:[{uid:'private'}]},failed:{entity:[]}}}}},{scopes:['faction_inv_cities_rename']}),{httpStatus:200,scopeListed:true,json:true,succeeded:1,failed:0});
+});
