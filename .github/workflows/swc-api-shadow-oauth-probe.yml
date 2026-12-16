@@ -55,8 +55,9 @@ jobs:
           fi
           printf '%s' "$SWC_OAUTH_TOKENS_JSON" > "$RUNNER_TEMP/swc-private/tokens.json"
           cp "$RUNNER_TEMP/swc-private/tokens.json" "$RUNNER_TEMP/swc-private/initial-tokens.json"
-      - name: One-request read-only OAuth probe
+      - name: Read-only OAuth and city permission probe
         env:
+          SWC_CHECK_CITY_RENAME: 'true'
           SWC_CLIENT_ID: ${{ secrets.SWC_CLIENT_ID }}
           SWC_CLIENT_SECRET: ${{ secrets.SWC_CLIENT_SECRET }}
           SWC_PRIVATE_DIR: ${{ runner.temp }}/swc-private

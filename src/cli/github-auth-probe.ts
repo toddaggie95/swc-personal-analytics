@@ -39,24 +39,31 @@ async function main(): Promise<void> {
   stage = 'post-request token validation';
   const updated = JSON.parse(await readFile(join(config.privateDir, 'tokens.json'), 'utf8')) as unknown;
   if (!validToken(updated)) throw new SafeError('Refreshed token JSON failed validation.');
-  if (process.env.SWC_REQUIRE_FACILITY_ASSIGN === 'true') {
-    stage = 'facility assignment grant verification';
+  const facilities = process.env.SWC_REQUIRE_FACILITY_ASSIGN === 'true';
+  const cities = process.env.SWC_CHECK_CITY_RENAME === 'true';
+  if (facilities || cities) {
+    stage = 'permission grant verification';
     // The coordinator owns renewal. The scope lookup uses an access-only SDK client.
     const permissionClient = makeClient(config);
     const {refreshToken: _refreshToken, ...accessOnly} = updated;
     permissionClient.setToken(accessOnly);
     const scopes = await permissionClient.character.permissions.getScopes({uid: response.uid});
-    if (!Array.isArray(scopes) || !scopes.some(scope => typeof scope === 'string' &&
+    if (!Array.isArray(scopes)) throw new SafeError('Invalid permission list.');
+    if (cities) {
+      const has = (value: string) => scopes.some(scope => typeof scope === 'string' && scope.toLowerCase() === value);
+      console.log(JSON.stringify({cityRename: has('faction_inv_cities_rename'), cityAll: has('faction_inv_cities_all'), cityRead: has('faction_inv_cities_read')}));
+    }
+    if (facilities && !scopes.some(scope => typeof scope === 'string' &&
         ['faction_inv_facilities_assign', 'faction_inv_facilities_all'].includes(scope.toLowerCase()))) {
       throw new SafeError('Facility assignment scope is not granted to the shared SWC app.');
     }
-    console.log('Shared SWC facility assignment permission verified.');
+    if (facilities) console.log('Shared SWC facility assignment permission verified.');
   }
   const rotated = updated.refreshToken !== initialRefresh;
   const refreshed = updated.accessToken !== old.accessToken || updated.expiresAt !== old.expiresAt;
   console.log(JSON.stringify({
     authenticated: true,
-    requests: process.env.SWC_REQUIRE_FACILITY_ASSIGN === 'true' ? 2 : 1,
+    requests: facilities || cities ? 2 : 1,
     accessTokenRefreshed: refreshed,
     refreshTokenChanged: rotated,
     refreshTokenAvailable: Boolean(updated.refreshToken),
