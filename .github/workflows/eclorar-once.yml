@@ -1,4 +1,4 @@
-name: Eclorar one-time recheck
+name: Eclorar one-time last-city
 on:
   push:
     branches: [main]
@@ -8,10 +8,10 @@ permissions:
   contents: read
 jobs:
   dispatch:
-    if: github.event.before == '8134e15c162bd78e6fc2d7e2ecf8f16641792d87' && github.run_attempt == '1'
+    if: github.event.before == 'fdb18c2de7659d523886813abc8f3c4b89210c17' && github.run_attempt == '1'
     runs-on: ubuntu-latest
     steps:
       - name: Start guarded city workflow
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run swc-city-naming-audit.yml --repo "$GITHUB_REPOSITORY" --ref main -f scope=sector -f target=Eclorar -f auto_fix=false -f review_public_key=chat
+        run: gh workflow run swc-city-naming-audit.yml --repo "$GITHUB_REPOSITORY" --ref main -f scope=sector -f target=Eclorar -f auto_fix=true -f approved_audit_run_id=50438869921 -f review_public_key=chat
