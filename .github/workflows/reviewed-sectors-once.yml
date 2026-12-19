@@ -1,0 +1,86 @@
+name: Reviewed city corrections by sector
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/reviewed-sectors-once.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: swc-api-shadow-oauth
+  cancel-in-progress: false
+jobs:
+  correct:
+    if: github.event.before == 'cc295533d1f893d879b840d9b1f8c81fa6fddd9b' && github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    environment: swc-api-shadow
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Stage the existing SWC credential privately
+        id: credential
+        env:
+          SWC_OAUTH_TOKENS_JSON: ${{ secrets.SWC_OAUTH_TOKENS_JSON }}
+        run: |
+          umask 077
+          mkdir "$RUNNER_TEMP/swc-city-private"
+          node --input-type=module <<'NODE'
+          import {appendFileSync, writeFileSync} from 'node:fs';
+          const saved = JSON.parse(process.env.SWC_OAUTH_TOKENS_JSON || '{}');
+          if (!saved.accessToken || !Number.isFinite(saved.expiresAt)) throw Error('SWC credential unavailable.');
+          writeFileSync(process.env.RUNNER_TEMP + '/swc-city-private/tokens.json', JSON.stringify(saved));
+          appendFileSync(process.env.GITHUB_OUTPUT, 'refresh=' + (saved.expiresAt < Date.now() + 75 * 60_000) + '\n');
+          NODE
+      - uses: actions/checkout@v4
+        if: steps.credential.outputs.refresh == 'true'
+        with:
+          ref: e5e09317db242662b7fb77aa8b46bbe637e070ae
+          path: collector
+          persist-credentials: false
+      - name: Refresh using the shared durable OAuth coordinator
+        if: steps.credential.outputs.refresh == 'true'
+        working-directory: collector
+        env:
+          SWC_PRIVATE_DIR: ${{ runner.temp }}/swc-city-private
+          SWC_CLIENT_ID: ${{ secrets.SWC_CLIENT_ID }}
+          SWC_CLIENT_SECRET: ${{ secrets.SWC_CLIENT_SECRET }}
+          SWC_SECRET_WRITER_TOKEN: ${{ secrets.SWC_SECRET_WRITER_TOKEN }}
+          SWC_APP_ACTIVATED: 'true'
+          SWC_SECRET_REGENERATED: 'true'
+          SWC_FORCE_REFRESH: 'true'
+        run: |
+          set -euo pipefail
+          cp ../src/auth/*.ts src/auth/
+          cp ../src/cli/github-auth-probe.ts src/cli/
+          npm ci --ignore-scripts --no-audit --no-fund >/dev/null
+          npx --no-install tsx src/cli/github-auth-probe.ts
+      - name: Fetch pinned inventory snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/swc-city-private"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17290212388/zip" > "$root/audit.zip"
+          unzip -p "$root/audit.zip" city-audit.encrypted.json > "$root/city-audit.encrypted.json"
+      - name: Apply reviewed sector lists and verify
+        env:
+          SWC_API_SNAPSHOT_PRIVATE_KEY: ${{ secrets.SWC_API_SNAPSHOT_PRIVATE_KEY }}
+          CITY_AUTO_FIX: 'true'
+        run: |
+          set -eu
+          node --test tools/city-naming/*.test.mjs
+          root="$RUNNER_TEMP/swc-city-private"
+          node tools/city-naming/reviewed-once.mjs "$root/city-audit.encrypted.json" unused "$root/tokens.json" "$root/journal.enc"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: encrypted-sector-journal
+          path: ${{ runner.temp }}/swc-city-private/journal.enc
+          retention-days: 7
+      - if: always()
+        run: rm -rf -- "$RUNNER_TEMP/swc-city-private"
