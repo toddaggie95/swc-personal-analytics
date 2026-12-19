@@ -11,7 +11,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   correct:
-    if: github.event.before == 'b0f343bd78723d5a10017a056246ff1ebce85524' && github.run_attempt == '1'
+    if: github.event.before == '62066d8d8a2bde1fd3398ad5230a17206f739101' && github.run_attempt == '1'
+    strategy:
+      max-parallel: 1
+      fail-fast: true
+      matrix:
+        part: [0, 1]
     runs-on: ubuntu-latest
     environment: swc-api-shadow
     timeout-minutes: 80
@@ -65,11 +70,12 @@ jobs:
         run: |
           set -euo pipefail
           root="$RUNNER_TEMP/swc-city-private"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17290212388/zip" > "$root/audit.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17290354337/zip" > "$root/audit.zip"
           unzip -p "$root/audit.zip" city-audit.encrypted.json > "$root/city-audit.encrypted.json"
       - name: Apply reviewed sector lists and verify
         env:
           SWC_API_SNAPSHOT_PRIVATE_KEY: ${{ secrets.SWC_API_SNAPSHOT_PRIVATE_KEY }}
+          CITY_PART: ${{ matrix.part }}
           CITY_AUTO_FIX: 'true'
         run: |
           set -eu
@@ -79,7 +85,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: encrypted-sector-journal
+          name: encrypted-sector-journal-${{ matrix.part }}
           path: ${{ runner.temp }}/swc-city-private/journal.enc
           retention-days: 7
       - if: always()

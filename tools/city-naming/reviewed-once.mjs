@@ -11,10 +11,10 @@ function sector(r,id){
 }
 export function plan(prior,current){
  const {identity,...body}=prior;
- requireOK(digest(body)===identity&&identity==='01bbde13477b6ec1868a4989531e9c4afa0bf27fd080c208bdd795311a592185');
+ requireOK(digest(body)===identity&&identity==='f600d580ab172487dbcfbc06ecb394143860f7b6fa712913021e9ce6fbe0df22');
  requireOK(memorial(prior).length===1&&memorial(current).length===1&&digest(memorial(prior))===digest(memorial(current)));
  const batches=[];
- for(const [id,n,hash] of [["25:114",1,"3a34fe2fa03d8b048ce09402af1fa3cfee91341169c985c13a6386ea8d1eb522"],["25:102",10,"18c8888f61717d5ea7cc193c790a3246f3a42064d2d306562af95fd72d8378e1"],["25:359",11,"f34ac1dff2e72fe3bc9afe939d609eabe6c87e93004061426763ec876f82fcc5"],["25:310",23,"6a3563b88e9bd47b3870adcb2fd69dd313eaf669ba50435fb4a561f3c9fc7bc5"],["25:124",26,"a7c9f6ab284d21f9d7e56e9dc2f36f0a5d52a600dac4d73b6cd1ebb3a470a31a"],["25:312",37,"3ea85e2dab837e6b8a39e25d5dc9e0fc541c2921adf7be14a26cba81efeeeab3"],["25:292",46,"b4e9ad91ca41b55a5b8833d83adb3cdc202f65ed9bc127f155a284386d25af79"],["25:272",80,"8576f4b5c911aa22664abc882e070b6b60c6c1b4ff925e55b3c3dd8af70f0350"],["25:267",106,"bfe32ba1094f72351856f3a484b4e211527140cc7684e42a648b12baad0a39d4"]]){
+ for(const [id,n,hash] of ([[["25:292",26,"06830cc1f64f4a34f2529487c90eefb8914186c3bd40998c77afbf91894bade7"],["25:272",80,"8576f4b5c911aa22664abc882e070b6b60c6c1b4ff925e55b3c3dd8af70f0350"]],[["25:267",106,"bfe32ba1094f72351856f3a484b4e211527140cc7684e42a648b12baad0a39d4"]]])[Number(process.env.CITY_PART)]){
   const approved=sector(prior,id),fresh=sector(current,id);
   const targets=approvedTargets(approved,fresh);
   requireOK(targets.length===n&&digest(targets.map(c=>[c.uid,c.ownerUid,c.planetUid,c.x,c.y,c.currentName,c.proposedName]).sort((a,b)=>a[0].localeCompare(b[0])))===hash);
@@ -49,6 +49,7 @@ try{
   pacer.afterResponse('inventory',res.headers);
   return res;
  }
+ console.log('Available minutes',Math.floor((deadline-Date.now())/60000));
  const read=await createMineRead(saved.accessToken,deadline,paced);
  const fresh=await audit(read,scopeFor('all'));
  const batches=plan(approved,fresh);
