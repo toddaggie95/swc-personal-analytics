@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   correct:
-    if: github.event.before == 'cc295533d1f893d879b840d9b1f8c81fa6fddd9b' && github.run_attempt == '1'
+    if: github.event.before == 'b0f343bd78723d5a10017a056246ff1ebce85524' && github.run_attempt == '1'
     runs-on: ubuntu-latest
     environment: swc-api-shadow
     timeout-minutes: 80
@@ -75,7 +75,7 @@ jobs:
           set -eu
           node --test tools/city-naming/*.test.mjs
           root="$RUNNER_TEMP/swc-city-private"
-          node tools/city-naming/reviewed-once.mjs "$root/city-audit.encrypted.json" unused "$root/tokens.json" "$root/journal.enc"
+          node --experimental-transform-types tools/city-naming/reviewed-once.mjs "$root/city-audit.encrypted.json" unused "$root/tokens.json" "$root/journal.enc"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
