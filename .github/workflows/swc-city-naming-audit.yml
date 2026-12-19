@@ -146,7 +146,7 @@ jobs:
         env:
           CITY_AUTO_FIX: ${{ inputs.auto_fix }}
           SWC_API_SNAPSHOT_PRIVATE_KEY: ${{ secrets.SWC_API_SNAPSHOT_PRIVATE_KEY }}
-        run: node tools/city-naming/run-auto-fix.mjs "$RUNNER_TEMP/swc-city-private/approved.encrypted.json" "$RUNNER_TEMP/city-audit.encrypted.json" "$RUNNER_TEMP/swc-city-private/tokens.json" "$RUNNER_TEMP/city-auto-fix.encrypted.json"
+        run: node tools/city-naming/${{ inputs.approved_audit_run_id == '50438346892' && 'run-nine' || 'run-auto-fix' }}.mjs "$RUNNER_TEMP/swc-city-private/approved.encrypted.json" "$RUNNER_TEMP/city-audit.encrypted.json" "$RUNNER_TEMP/swc-city-private/tokens.json" "$RUNNER_TEMP/city-auto-fix.encrypted.json"
       - uses: actions/upload-artifact@v4
         if: always() && inputs.auto_fix == true
         with:
