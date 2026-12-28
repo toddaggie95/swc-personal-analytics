@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "source": "api",
-  "snapshotId": "3de01f46066f8954d4d3fe849e4c331fb29b845070467705c67525b5556fe1fe",
+  "snapshotId": "b003082261526c4b76c5ce300514075d1654915f4a81ad76af018460f2dea2d7",
   "collectedAt": null,
-  "acceptedAt": "2026-12-26T13:36:45.452932+00:00",
-  "workflowRunId": "51954915463",
+  "acceptedAt": "2026-12-28T14:38:50.990216+00:00",
+  "workflowRunId": "52316464704",
   "verification": "verified",
   "files": [
     {
@@ -17,23 +17,23 @@
     {
       "owner": "TFF",
       "kind": "Materials",
-      "id": "api:tff-materials:471ce20dab1fe6ad7257283a5fbfa8449d22d246bd2bc1cd2b99f3081667c223",
-      "sha256": "471ce20dab1fe6ad7257283a5fbfa8449d22d246bd2bc1cd2b99f3081667c223",
-      "rowCount": 2005
+      "id": "api:tff-materials:0983bc4038e1ac29c9b7ccf4fd7dd746758fc38f47c803c8894972c98bb78a21",
+      "sha256": "0983bc4038e1ac29c9b7ccf4fd7dd746758fc38f47c803c8894972c98bb78a21",
+      "rowCount": 1855
     },
     {
       "owner": "TJO",
       "kind": "Stations",
-      "id": "api:tjo-stations:2291397fba6803cf16a42ebf1082e8cb7d219f1f7fb1b788d173240c0850a64f",
-      "sha256": "2291397fba6803cf16a42ebf1082e8cb7d219f1f7fb1b788d173240c0850a64f",
-      "rowCount": 1051
+      "id": "api:tjo-stations:5a181cc040cf62d1c7ca3152e6cf4feb61dcd45c2e4f13dc308c05aa12f8f5f1",
+      "sha256": "5a181cc040cf62d1c7ca3152e6cf4feb61dcd45c2e4f13dc308c05aa12f8f5f1",
+      "rowCount": 1055
     },
     {
       "owner": "TJO",
       "kind": "Materials",
-      "id": "api:tjo-materials:8fff73b34846fc56c3f7febdc85aa7b9a999326293b2696e5532a8530fce1b70",
-      "sha256": "8fff73b34846fc56c3f7febdc85aa7b9a999326293b2696e5532a8530fce1b70",
-      "rowCount": 2714
+      "id": "api:tjo-materials:792905cf3a975fcb6530e00e0ac5f8b3ad4db513fd12bab0d0466bc358585d2f",
+      "sha256": "792905cf3a975fcb6530e00e0ac5f8b3ad4db513fd12bab0d0466bc358585d2f",
+      "rowCount": 2639
     }
   ]
 }
