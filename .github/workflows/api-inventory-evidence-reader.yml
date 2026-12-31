@@ -20,13 +20,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: planet-capture-plan-encrypted
-          run-id: '52891338503'
+          run-id: '52908410204'
           github-token: ${{ github.token }}
           path: /tmp/captured-plan
       - uses: actions/download-artifact@v4
         with:
           name: planet-snapshot-encrypted
-          run-id: '52891338503'
+          run-id: '52908410204'
           github-token: ${{ github.token }}
           path: /tmp/captured-snapshot
       - name: Re-encrypt selected saved evidence without API requests
@@ -47,7 +47,7 @@ jobs:
             writeFileSync('/tmp/reader-output/'+name+'.reader.encrypted.json',JSON.stringify(encrypt(bytes,key)),{mode:0o600});
             manifest.push({name,sha256:createHash('sha256').update(bytes).digest('hex')});
           }
-          writeFileSync('/tmp/reader-output/manifest.reader.encrypted.json',JSON.stringify(encrypt(Buffer.from(JSON.stringify({schemaVersion:1,captureRun:52891338503,noSwcRequests:true,files:manifest})),key)),{mode:0o600});
+          writeFileSync('/tmp/reader-output/manifest.reader.encrypted.json',JSON.stringify(encrypt(Buffer.from(JSON.stringify({schemaVersion:1,captureRun:52908410204,noSwcRequests:true,files:manifest})),key)),{mode:0o600});
           console.log('Selected saved evidence re-encrypted; no payloads logged and no OAuth or API requests.');
           NODE
       - uses: actions/upload-artifact@v4
